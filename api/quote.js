@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer';
+import { sendMail, STAFF_EMAIL } from './_email.js';
 import { corsHeaders, optionsResponse } from './_cors.js';
 import { supabase } from './_supabase.js';
 import { str, text, num, isEmail } from './_validate.js';
@@ -49,16 +49,7 @@ export async function POST(request) {
     const itemsTable     = items.map(i => `  • ${i.name}: ${i.quantity} ${i.unit} (est. $${(i.price * i.quantity).toFixed(2)})`).join('\n');
     const estimatedTotal = items.reduce((s, i) => s + (i.price || 0) * (i.quantity || 1), 0);
     const deliveryLine   = `${delivery?.address || ''}${delivery?.suburb ? ', ' + delivery.suburb : ''}${delivery?.postcode ? ' ' + delivery.postcode : ''}`;
-    const from           = `"${process.env.EMAIL_FROM_NAME || 'Urban Landscape Supplies'}" <${process.env.EMAIL_FROM}>`;
 
-    const transport = nodemailer.createTransport({
-      host: process.env.EMAIL_HOST || 'smtp.gmail.com',
-      port: parseInt(process.env.EMAIL_PORT, 10) || 587,
-      secure: false,
-      auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
-      // Give up on a stuck mail server quickly: nodemailer's defaults wait minutes.
-      connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
-    });
 
     // Save and email side by side, and wait for all three. A failed email must not
     // stop the save (and the other way round): the quote only counts as lost when
@@ -85,9 +76,8 @@ export async function POST(request) {
         }).abortSignal(AbortSignal.timeout(8000)); // a stuck database must not hold the page open
         if (error) throw new Error(error.message);
       })(),
-      transport.sendMail({
-        from,
-        to: process.env.EMAIL_TO,
+      sendMail({
+        to: STAFF_EMAIL,
         replyTo: safeReplyTo,
         subject: `New Bulk Quote [${referenceId}] — ${contact.firstName} ${contact.lastName}`,
         text: [
@@ -111,9 +101,9 @@ export async function POST(request) {
           `Notes: ${contact.notes || 'None'}`,
         ].join('\n'),
       }),
-      transport.sendMail({
-        from,
+      sendMail({
         to: contact.email,
+        replyTo: STAFF_EMAIL,
         subject: `Your Bulk Quote Request [${referenceId}] — Urban Landscape Supplies`,
         text: [
           `Hi ${contact.firstName},`,

@@ -15,7 +15,18 @@ function getResend() {
 }
 
 const FROM_NAME = 'Urban Landscape Supplies';
+// Sending address only. The domain is verified for sending in Resend but has no
+// mailbox, so every customer-facing email sets Reply-To to STAFF_EMAIL.
 const FROM_EMAIL = process.env.EMAIL_FROM || 'orders@urbanlandscapesupplies.com.au';
+
+// Where the business reads its mail: enquiries, quote requests, trade applications, order copies.
+export const STAFF_EMAIL = process.env.EMAIL_TO_STAFF || process.env.EMAIL_TO || 'urbanlandscapesupplies@gmail.com';
+
+/** Plain-text email through Resend, used by the website forms. Throws if it could not be sent. */
+export async function sendMail({ to, replyTo, subject, text }) {
+  const { error } = await getResend().emails.send({ from: `${FROM_NAME} <${FROM_EMAIL}>`, to, replyTo, subject, text });
+  if (error) throw new Error(error.message);
+}
 
 const fmtMoney = cents => `$${(cents / 100).toFixed(2)}`;
 const shortId  = uuid  => uuid?.split('-')[0]?.toUpperCase() || '';
@@ -111,14 +122,14 @@ export async function sendCustomerOrderEmail({ order, items }) {
   return getResend().emails.send({
     from: `${FROM_NAME} <${FROM_EMAIL}>`,
     to: order.customer_email,
+    replyTo: STAFF_EMAIL,
     subject: `Your Urban Landscape Supplies order #${shortId(order.id)}`,
     html,
   });
 }
 
 export async function sendStaffOrderEmail({ order, items }) {
-  const to = process.env.EMAIL_TO_STAFF || process.env.EMAIL_TO;
-  if (!to) return;
+  const to = STAFF_EMAIL;
   const html = shellHtml({
     heading: `New order from ${order.customer_name || 'a customer'}`,
     intro: `Payment confirmed via Square. Customer: ${order.customer_email || '—'}${order.customer_phone ? ` · ${order.customer_phone}` : ''}.`,
@@ -145,7 +156,8 @@ export async function sendCustomerDispatchEmail({ order, items }) {
   return getResend().emails.send({
     from: `${FROM_NAME} <${FROM_EMAIL}>`,
     to: order.customer_email,
-    bcc: process.env.EMAIL_TO_STAFF || process.env.EMAIL_TO || undefined,
+    bcc: STAFF_EMAIL,
+    replyTo: STAFF_EMAIL,
     subject: `Your Urban Landscape Supplies order is on the way #${shortId(order.id)}`,
     html,
   });
@@ -165,7 +177,8 @@ export async function sendCustomerRefundEmail({ order, items, refundedCents }) {
   return getResend().emails.send({
     from: `${FROM_NAME} <${FROM_EMAIL}>`,
     to: order.customer_email,
-    bcc: process.env.EMAIL_TO_STAFF || process.env.EMAIL_TO || undefined,
+    bcc: STAFF_EMAIL,
+    replyTo: STAFF_EMAIL,
     subject: `Refund processed — Urban Landscape Supplies #${shortId(order.id)}`,
     html,
   });
@@ -229,7 +242,7 @@ export async function sendSupplierOrderEmail({ order, items }) {
   return getResend().emails.send({
     from: `${FROM_NAME} <${FROM_EMAIL}>`,
     to: recipients,
-    replyTo: process.env.EMAIL_TO_STAFF || process.env.EMAIL_TO || undefined,
+    replyTo: STAFF_EMAIL,
     subject: `New order to fulfil — #${shortId(order.id)} — ${customerName}`,
     html,
   });

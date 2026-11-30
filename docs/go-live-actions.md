@@ -4,7 +4,7 @@ Everything code-side is deployed. These three items need dashboard/DNS access.
 
 ## 1. Email forwarding: info@ → gmail (~10 min, free)
 
-The site now shows **info@urbanlandscapesupplies.com.au**. DNS is on Vercel
+The site now shows **urbanlandscapesupplies@gmail.com**. DNS is on Vercel
 nameservers with no mail records, so use ImprovMX (free) to forward it:
 
 1. Sign up free at https://improvmx.com with any login email.
@@ -19,22 +19,19 @@ nameservers with no mail records, so use ImprovMX (free) to forward it:
    | MX | @ | `mx2.improvmx.com` | 20 |
    | TXT | @ | `v=spf1 include:spf.improvmx.com ~all` | — |
 4. Wait ~10 minutes; ImprovMX dashboard shows the domain as verified.
-5. Test: send an email to info@urbanlandscapesupplies.com.au from any account
+5. Test: send an email to urbanlandscapesupplies@gmail.com from any account
    → should land in the gmail inbox.
 
 Note: this handles **receiving** only. The site's own outgoing emails (order
 confirmations etc.) keep sending via Resend from the verified domain — no change.
 
-## 2. Route form/order notifications to the gmail (~2 min)
+## 2. Route form/order notifications to the gmail — DONE 01/12/2026
 
-Vercel dashboard → **urban-landscape-supplies** project → Settings →
-Environment Variables (Production):
-
-- `EMAIL_TO` = `urbanlandscapesupplies@gmail.com`  (contact form, quotes, trade applications)
-- `EMAIL_TO_STAFF` = `urbanlandscapesupplies@gmail.com`  (order/dispatch staff copies)
-
-Then Deployments → ⋯ on the latest → **Redeploy** (env changes need a redeploy).
-Test with one contact-form submit on the live site.
+No Vercel settings needed any more. The code now sends every enquiry, quote request,
+trade application and order copy to `urbanlandscapesupplies@gmail.com` by default
+(`STAFF_EMAIL` in `api/_email.js`), through Resend. Setting `EMAIL_TO_STAFF` in Vercel
+overrides the address. The old SMTP settings (`EMAIL_USER`, `EMAIL_PASS`, `EMAIL_HOST`)
+are no longer used: they were never set in production, so the forms were not emailing anyone.
 
 ## 3. CRM cron secret (outstanding from the CRM build, ~2 min)
 

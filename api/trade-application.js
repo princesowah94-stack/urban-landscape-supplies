@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer';
+import { sendMail, STAFF_EMAIL } from './_email.js';
 import { corsHeaders, optionsResponse } from './_cors.js';
 import { supabase } from './_supabase.js';
 import { str, text, isEmail } from './_validate.js';
@@ -45,7 +45,6 @@ export async function POST(request) {
 
     const safeReplyTo = email;
     const referenceId = 'TRD-' + Date.now().toString(36).toUpperCase();
-    const from = `"${process.env.EMAIL_FROM_NAME || 'Urban Landscape Supplies'}" <${process.env.EMAIL_FROM}>`;
     const safeBusiness = business;
 
     // The Supabase insert is the source of truth — an application only counts
@@ -63,17 +62,10 @@ export async function POST(request) {
     });
     if (dbError) console.error('[trade-fail] Supabase insert failed:', dbError.message);
 
-    const transport = nodemailer.createTransport({
-      host: process.env.EMAIL_HOST || 'smtp.gmail.com',
-      port: parseInt(process.env.EMAIL_PORT, 10) || 587,
-      secure: false,
-      auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
-    });
 
     const emailResults = await Promise.allSettled([
-      transport.sendMail({
-        from,
-        to: process.env.EMAIL_TO,
+      sendMail({
+        to: STAFF_EMAIL,
         replyTo: safeReplyTo,
         subject: `Trade Application [${referenceId}] — ${safeBusiness}`,
         text: [
@@ -91,9 +83,9 @@ export async function POST(request) {
           `Notes:   ${notes || 'None'}`,
         ].join('\n'),
       }),
-      transport.sendMail({
-        from,
+      sendMail({
         to: email,
+        replyTo: STAFF_EMAIL,
         subject: `Trade Application Received [${referenceId}] — Urban Landscape Supplies`,
         text: [
           `Hi ${firstName},`,

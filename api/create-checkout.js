@@ -188,7 +188,7 @@ export async function POST(request) {
       checkoutOptions: {
         // id= matches what order-confirmation.html and /api/order both expect
         redirectUrl:           `${siteUrl}/order-confirmation?id=${order.id}`,
-        merchantSupportEmail:  process.env.EMAIL_TO_STAFF || 'orders@urbanlandscapesupplies.com.au',
+        merchantSupportEmail:  process.env.EMAIL_TO_STAFF || process.env.EMAIL_TO || 'urbanlandscapesupplies@gmail.com',
         allowTipping:          false,
         askForShippingAddress: false,
       },

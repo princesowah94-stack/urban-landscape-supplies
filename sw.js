@@ -14,7 +14,7 @@
    - API routes: network-only
    ============================================================ */
 
-const CACHE_NAME = 'uls-v16';
+const CACHE_NAME = 'uls-v17';
 
 const PRECACHE = [
   '/',

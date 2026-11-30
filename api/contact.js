@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer';
+import { sendMail, STAFF_EMAIL } from './_email.js';
 import { corsHeaders, optionsResponse } from './_cors.js';
 import { supabase } from './_supabase.js';
 import { str, text, isEmail } from './_validate.js';
@@ -34,14 +34,6 @@ export async function POST(request) {
 
     const safeReplyTo = email;
 
-    const transport = nodemailer.createTransport({
-      host: process.env.EMAIL_HOST || 'smtp.gmail.com',
-      port: parseInt(process.env.EMAIL_PORT, 10) || 587,
-      secure: false,
-      auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
-      // Give up on a stuck mail server quickly: nodemailer's defaults wait minutes.
-      connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
-    });
 
     const safeSubject = SUBJECT_LABELS[subject] || 'General';
     const safeName    = String(name).replace(/[\r\n]/g, '');
@@ -59,9 +51,8 @@ export async function POST(request) {
         }).abortSignal(AbortSignal.timeout(8000)); // a stuck database must not hold the page open
         if (error) throw new Error(error.message);
       })(),
-      transport.sendMail({
-        from: `"${process.env.EMAIL_FROM_NAME || 'ULS Website'}" <${process.env.EMAIL_FROM}>`,
-        to: process.env.EMAIL_TO,
+      sendMail({
+        to: STAFF_EMAIL,
         replyTo: safeReplyTo,
         subject: `Website Contact [${safeSubject}] — ${safeName}`,
         text: [
