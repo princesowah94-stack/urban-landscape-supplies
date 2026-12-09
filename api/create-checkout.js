@@ -192,7 +192,9 @@ export async function POST(request) {
         allowTipping:          false,
         askForShippingAddress: false,
       },
-      ...(customer?.email ? { prePopulatedData: { buyerEmail: customer.email } } : {}),
+      // No prePopulatedData.buyerEmail: Square rejects it alongside a fulfillment
+      // ("Only one of [fulfillment, buyer_email] fields should be set"), and the
+      // fulfillment recipient above already carries the customer's email.
     });
 
     const checkoutUrl   = squareRes.result?.paymentLink?.url;
